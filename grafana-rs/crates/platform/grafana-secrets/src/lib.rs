@@ -1,0 +1,1 @@
+//! Envelope encryption for secrets.
