@@ -31,6 +31,7 @@ Crates depend only downward. Each group has a rank, and a crate may depend (norm
 | ------ | ----- |
 | `crates/interop/grafana-proto/src/gen/` | `backend.proto` from the `grafana-plugin-sdk-go` version in `go.mod`; `pkg/storage/unified/proto/`; `pkg/services/authz/proto/v1/`; `pkg/services/ngalert/store/proto/v1/` |
 | `crates/interop/grafana-openapi/src/gen.rs` | `public/openapi3.json` (`components.schemas`) |
+| `crates/platform/grafana-config/src/feature_flags.rs` | `pkg/services/featuremgmt/toggles_gen.json` (live flags only) |
 
 Codegen needs Go on `PATH` to resolve the plugin SDK module (`go mod download`). It does not need `protoc`.
 

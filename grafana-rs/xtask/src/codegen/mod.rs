@@ -1,3 +1,4 @@
+mod flags;
 mod openapi;
 mod proto;
 
@@ -45,6 +46,7 @@ pub fn run(root: &Path, mode: Mode) -> anyhow::Result<()> {
         .context("grafana-rs has no parent directory")?;
     let mut files = proto::generate(repo)?;
     files.push(openapi::generate(repo)?);
+    files.push(flags::generate(repo)?);
 
     let expected: BTreeSet<&Path> = files.iter().map(|f| f.path.as_path()).collect();
     let mut stale = Vec::new();
