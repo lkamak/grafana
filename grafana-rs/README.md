@@ -35,6 +35,20 @@ Crates depend only downward. Each group has a rank, and a crate may depend (norm
 
 Codegen needs Go on `PATH` to resolve the plugin SDK module (`go mod download`). It does not need `protoc`.
 
+## Database tests
+
+Tests pick their database with the same environment variables as Grafana's Go tests (`grafana_db::test_db`):
+
+- `GRAFANA_TEST_DB`: `sqlite` (default, a temporary file), `postgres` or `mysql`.
+- `POSTGRES_HOST`, `POSTGRES_PORT` and `MYSQL_HOST`, `MYSQL_PORT` override `localhost:5432` and `localhost:3306`.
+
+Credentials and database names match the devenv `postgres_tests` and `mysql_tests` blocks, so `make devenv sources=postgres_tests,mysql_tests` from the repo root provides both servers:
+
+```sh
+GRAFANA_TEST_DB=postgres cargo test --workspace --locked
+GRAFANA_TEST_DB=mysql cargo test --workspace --locked
+```
+
 ## Checks
 
 ```sh
