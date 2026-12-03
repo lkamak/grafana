@@ -31,7 +31,6 @@ fn format(tokens: TokenStream) -> anyhow::Result<String> {
     Ok(prettyplease::unparse(&syn::parse2(tokens)?))
 }
 
-#[derive(Clone, Copy, PartialEq)]
 pub enum Mode {
     Write,
     Check,
@@ -48,14 +47,11 @@ pub fn run(root: &Path, mode: Mode) -> anyhow::Result<()> {
     files.push(openapi::generate(repo)?);
     files.push(flags::generate(repo)?);
 
+    let changed: Vec<&GeneratedFile> = files
+        .iter()
+        .filter(|f| fs::read_to_string(root.join(&f.path)).ok().as_ref() != Some(&f.contents))
+        .collect();
     let expected: BTreeSet<&Path> = files.iter().map(|f| f.path.as_path()).collect();
-    let mut stale = Vec::new();
-    for file in &files {
-        let on_disk = fs::read_to_string(root.join(&file.path)).ok();
-        if on_disk.as_deref() != Some(file.contents.as_str()) {
-            stale.push(file.path.clone());
-        }
-    }
     let mut orphans = Vec::new();
     for dir in OWNED_DIRS {
         for entry in fs::read_dir(root.join(dir)).into_iter().flatten() {
@@ -65,24 +61,25 @@ pub fn run(root: &Path, mode: Mode) -> anyhow::Result<()> {
             }
         }
     }
-    stale.extend(orphans.iter().cloned());
-    stale.sort();
 
     match mode {
-        Mode::Check if stale.is_empty() => {
-            println!("codegen up to date: {} files", files.len());
-            Ok(())
-        }
-        Mode::Check => bail!(
-            "codegen output is stale; run `cargo xtask codegen`:\n  {}",
-            stale
+        Mode::Check => {
+            let stale: BTreeSet<&Path> = changed
                 .iter()
-                .map(|p| p.display().to_string())
-                .collect::<Vec<_>>()
-                .join("\n  ")
-        ),
+                .map(|f| f.path.as_path())
+                .chain(orphans.iter().map(PathBuf::as_path))
+                .collect();
+            if !stale.is_empty() {
+                let list: Vec<String> = stale.iter().map(|p| p.display().to_string()).collect();
+                bail!(
+                    "codegen output is stale; run `cargo xtask codegen`:\n  {}",
+                    list.join("\n  ")
+                );
+            }
+            println!("codegen up to date: {} files", files.len());
+        }
         Mode::Write => {
-            for file in files.iter().filter(|f| stale.contains(&f.path)) {
+            for file in &changed {
                 let path = root.join(&file.path);
                 fs::create_dir_all(path.parent().expect("generated paths have a parent"))?;
                 fs::write(&path, &file.contents)
@@ -93,11 +90,11 @@ pub fn run(root: &Path, mode: Mode) -> anyhow::Result<()> {
             }
             println!(
                 "codegen wrote {} of {} files, removed {}",
-                stale.len() - orphans.len(),
+                changed.len(),
                 files.len(),
                 orphans.len()
             );
-            Ok(())
         }
     }
+    Ok(())
 }
