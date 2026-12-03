@@ -51,9 +51,12 @@ GRAFANA_TEST_DB=mysql cargo test --workspace --locked
 
 ## Checks
 
+CI (`.github/workflows/grafana-rs.yml`) runs these, with the tests once per database:
+
 ```sh
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo xtask check-layers
-cargo test --workspace --locked
+cargo xtask codegen --check
+GRAFANA_TEST_DB=sqlite cargo test --workspace --locked
 ```
