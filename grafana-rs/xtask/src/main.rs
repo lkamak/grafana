@@ -1,3 +1,4 @@
+mod codegen;
 mod layers;
 
 use std::path::{Path, PathBuf};
@@ -12,6 +13,8 @@ fn main() -> anyhow::Result<()> {
     let root = workspace_root();
     match args.as_slice() {
         ["check-layers"] => layers::check(&root),
+        ["codegen"] => codegen::run(&root, codegen::Mode::Write),
+        ["codegen", "--check"] => codegen::run(&root, codegen::Mode::Check),
         _ => bail!(USAGE),
     }
 }

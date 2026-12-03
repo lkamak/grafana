@@ -9,6 +9,13 @@ publish.workspace = true
 [dependencies]
 anyhow.workspace = true
 cargo_metadata.workspace = true
+prettyplease.workspace = true
+prost-build.workspace = true
+protox.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+syn.workspace = true
+tonic-prost-build.workspace = true
 
 [lints]
 workspace = true
