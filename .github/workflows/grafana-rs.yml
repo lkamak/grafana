@@ -1,0 +1,125 @@
+name: grafana-rs
+
+on:
+  pull_request:
+    paths:
+      - 'grafana-rs/**'
+      - '.github/workflows/grafana-rs.yml'
+      - 'go.mod'
+      - 'public/openapi3.json'
+      - 'pkg/services/featuremgmt/toggles_gen.json'
+      - 'pkg/storage/unified/proto/**'
+      - 'pkg/services/authz/proto/**'
+      - 'pkg/services/ngalert/store/proto/**'
+  push:
+    branches:
+      - main
+    paths:
+      - 'grafana-rs/**'
+      - '.github/workflows/grafana-rs.yml'
+      - 'go.mod'
+      - 'public/openapi3.json'
+      - 'pkg/services/featuremgmt/toggles_gen.json'
+      - 'pkg/storage/unified/proto/**'
+      - 'pkg/services/authz/proto/**'
+      - 'pkg/services/ngalert/store/proto/**'
+
+concurrency:
+  group: grafana-rs-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: grafana-rs
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Install the toolchain from rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: grafana-rs
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo xtask check-layers
+
+  codegen:
+    name: Codegen is up to date
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Install the toolchain from rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: grafana-rs
+      - run: cargo xtask codegen --check
+
+  test:
+    name: Test (${{ matrix.db }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        db: [sqlite, postgres, mysql]
+    # A service whose image is empty is not started, so each entry runs only its own database.
+    services:
+      postgres:
+        image: ${{ matrix.db == 'postgres' && 'postgres:17.4' || '' }}
+        env:
+          POSTGRES_USER: grafanatest
+          POSTGRES_PASSWORD: grafanatest
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U grafanatest"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+      mysql:
+        image: ${{ matrix.db == 'mysql' && 'mysql:8.0.32' || '' }}
+        env:
+          MYSQL_ROOT_PASSWORD: rootpass
+          MYSQL_DATABASE: grafana_tests
+          MYSQL_USER: grafana
+          MYSQL_PASSWORD: password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -prootpass"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Install the toolchain from rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: grafana-rs
+      - run: cargo test --workspace --locked
+        env:
+          GRAFANA_TEST_DB: ${{ matrix.db }}
