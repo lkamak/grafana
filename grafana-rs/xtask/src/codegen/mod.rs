@@ -1,3 +1,4 @@
+mod openapi;
 mod proto;
 
 use std::collections::BTreeSet;
@@ -5,6 +6,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, bail};
+use proc_macro2::TokenStream;
 
 pub struct GeneratedFile {
     /// Relative to the `grafana-rs` workspace root.
@@ -24,6 +26,10 @@ impl GeneratedFile {
     }
 }
 
+fn format(tokens: TokenStream) -> anyhow::Result<String> {
+    Ok(prettyplease::unparse(&syn::parse2(tokens)?))
+}
+
 #[derive(Clone, Copy, PartialEq)]
 pub enum Mode {
     Write,
@@ -37,7 +43,8 @@ pub fn run(root: &Path, mode: Mode) -> anyhow::Result<()> {
     let repo = root
         .parent()
         .context("grafana-rs has no parent directory")?;
-    let files = proto::generate(repo)?;
+    let mut files = proto::generate(repo)?;
+    files.push(openapi::generate(repo)?);
 
     let expected: BTreeSet<&Path> = files.iter().map(|f| f.path.as_path()).collect();
     let mut stale = Vec::new();

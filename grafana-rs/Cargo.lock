@@ -325,6 +325,10 @@ version = "0.1.0"
 [[package]]
 name = "grafana-openapi"
 version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "grafana-plugins"
@@ -1270,9 +1274,12 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "cargo_metadata",
+ "heck",
  "prettyplease 0.3.0",
+ "proc-macro2",
  "prost-build",
  "protox",
+ "quote",
  "serde",
  "serde_json",
  "syn 3.0.10",
