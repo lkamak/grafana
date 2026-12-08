@@ -5,6 +5,7 @@ import { colorManipulator, type GrafanaTheme2, type NavModelItem } from '@grafan
 import { selectors } from '@grafana/e2e-selectors';
 import { reportInteraction } from '@grafana/runtime';
 import { Text, Tooltip, useStyles2, useTheme2 } from '@grafana/ui';
+import cursorIconSvg from 'img/cursor_icon.svg';
 import g8LoginDarkSvg from 'img/g8_login_dark.svg';
 import g8LoginLightSvg from 'img/g8_login_light.svg';
 import grafanaIconSvg from 'img/grafana_icon.svg';
@@ -51,8 +52,19 @@ const LoginBackground: FC<BrandComponentProps> = ({ className, children }) => {
 };
 
 const MenuLogo: FC<BrandComponentProps> = ({ className }) => {
-  return <img className={className} src={grafanaIconSvg} alt="Grafana" />;
+  const styles = useStyles2(getMenuLogoStyles);
+
+  return <img className={cx(styles.logo, className)} src={cursorIconSvg} alt="Cursor" />;
 };
+
+function getMenuLogoStyles(theme: GrafanaTheme2) {
+  return {
+    // Cube asset is black. Invert it on dark chrome so the mark stays visible.
+    logo: css({
+      filter: theme.isDark ? 'invert(1)' : 'none',
+    }),
+  };
+}
 
 export function HomeLogo({ homeNav, onClick }: { homeNav?: NavModelItem; onClick?: () => void }) {
   const styles = useStyles2(homeLogoStyles);

@@ -63,6 +63,7 @@ const getStyles = (theme: GrafanaTheme2) => {
     }),
     title: css({
       marginBottom: 0,
+      color: theme.colors.text.link,
 
       [theme.breakpoints.down('lg')]: {
         marginBottom: theme.spacing(1),
@@ -83,6 +84,7 @@ const getStyles = (theme: GrafanaTheme2) => {
       ...theme.typography.h3,
       marginRight: theme.spacing(2),
       marginBottom: 0,
+      color: theme.colors.text.link,
 
       [theme.breakpoints.down('md')]: {
         fontSize: theme.typography.h4.fontSize,

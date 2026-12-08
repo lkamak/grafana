@@ -1,0 +1,9 @@
+apiVersion: 1
+
+datasources:
+  - name: verify-testdata
+    uid: verify-testdata
+    type: testdata
+    access: proxy
+    isDefault: true
+    editable: true

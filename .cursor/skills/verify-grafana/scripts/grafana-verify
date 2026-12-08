@@ -1,0 +1,323 @@
+#!/usr/bin/env bash
+# Launch, check, and stop an isolated Grafana for verification.
+# Never touches port 3000 (dev server) or port 3001 (Playwright e2e default).
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SKILL_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+REPO_ROOT="$(cd "$SKILL_ROOT/../../.." && pwd)"
+STATE_DIR="${VERIFY_STATE_DIR:-$SKILL_ROOT/run}"
+ENV_FILE="$STATE_DIR/instance.env"
+SEED_FILE="$SKILL_ROOT/seed/datasources.yaml"
+
+usage() {
+  echo "usage: $0 launch|doctor|cleanup" >&2
+  exit 1
+}
+
+read_env() {
+  if [[ ! -f "$ENV_FILE" ]]; then
+    echo "no verification instance. Run: $0 launch" >&2
+    exit 1
+  fi
+  # shellcheck disable=SC1090
+  source "$ENV_FILE"
+}
+
+port_busy() {
+  lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1
+}
+
+pick_port() {
+  local port
+  for port in $(seq 3010 3090); do
+    if [[ "$port" == "3000" || "$port" == "3001" ]]; then
+      continue
+    fi
+    if ! port_busy "$port"; then
+      echo "$port"
+      return
+    fi
+  done
+  echo "no free port in 3010-3090" >&2
+  exit 1
+}
+
+pid_alive() {
+  local pid="$1"
+  [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null
+}
+
+health_ok() {
+  printf '%s' "$1" | grep -Eq '"database"[[:space:]]*:[[:space:]]*"ok"'
+}
+
+stop_pid() {
+  local pid="$1"
+  if ! pid_alive "$pid"; then
+    return
+  fi
+  kill "$pid" 2>/dev/null || true
+  local i
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    if ! pid_alive "$pid"; then
+      return
+    fi
+    sleep 0.5
+  done
+  kill -9 "$pid" 2>/dev/null || true
+}
+
+launch() {
+  if [[ -f "$ENV_FILE" ]]; then
+    # shellcheck disable=SC1090
+    source "$ENV_FILE"
+    if pid_alive "${PID:-}"; then
+      echo "verification instance already running at ${URL:-unknown} (pid $PID). Run cleanup before launching another, or set VERIFY_STATE_DIR." >&2
+      exit 1
+    fi
+  fi
+
+  local bin="$REPO_ROOT/bin/grafana"
+  local manifest="$REPO_ROOT/public/build/assets-manifest-react19.json"
+  if [[ ! -x "$bin" ]]; then
+    echo "missing $bin. Build it with: make GO_BUILD_DEV=1 build-go" >&2
+    exit 1
+  fi
+  if [[ ! -f "$manifest" ]]; then
+    echo "missing $manifest. The server serves public/build. Run yarn start until it logs Compiled successfully, or yarn build." >&2
+    exit 1
+  fi
+
+  local port run_id homepath
+  port="$(pick_port)"
+  run_id="$(date -u +%Y%m%dT%H%M%SZ)-$$"
+  homepath="$STATE_DIR/instance"
+
+  rm -rf "$homepath"
+  mkdir -p "$homepath/conf" "$homepath/data" "$homepath/logs" "$homepath/plugins" \
+    "$homepath/provisioning/datasources" "$homepath/provisioning/dashboards" \
+    "$homepath/provisioning/alerting" "$homepath/provisioning/plugins"
+  cp "$REPO_ROOT/conf/defaults.ini" "$homepath/conf/defaults.ini"
+  cp "$SEED_FILE" "$homepath/provisioning/datasources/datasources.yaml"
+  ln -s "$REPO_ROOT/public" "$homepath/public"
+
+  cat >"$homepath/conf/custom.ini" <<EOF
+app_mode = production
+
+[server]
+http_addr = 127.0.0.1
+http_port = $port
+root_url = http://127.0.0.1:$port/
+enable_gzip = false
+
+[paths]
+data = $homepath/data
+logs = $homepath/logs
+plugins = $homepath/plugins
+provisioning = $homepath/provisioning
+
+[security]
+disable_brute_force_login_protection = true
+
+[analytics]
+reporting_enabled = false
+check_for_updates = false
+feedback_links_enabled = false
+
+[users]
+allow_sign_up = false
+
+[log]
+mode = console file
+level = info
+
+[plugins]
+preinstall_disabled = true
+
+[feature_toggles]
+react19 = true
+EOF
+
+  local logfile="$homepath/logs/server.log"
+  mkdir -p "$(dirname "$logfile")"
+  # Double-fork into a new session so the server outlives the shell that started it.
+  perl -e 'use POSIX; fork() and exit 0; setsid(); fork() and exit 0; open STDIN, "</dev/null"; open STDOUT, ">>", $ARGV[0] or die $!; open STDERR, ">>&STDOUT"; exec @ARGV[1 .. $#ARGV]' \
+    "$logfile" "$bin" server --homepath="$homepath" --pidfile="$homepath/grafana.pid"
+
+  local pid="" i
+  for i in $(seq 1 30); do
+    if [[ -f "$homepath/grafana.pid" ]]; then
+      pid="$(tr -d '[:space:]' <"$homepath/grafana.pid")"
+      if pid_alive "$pid"; then
+        break
+      fi
+    fi
+    sleep 0.2
+  done
+  if ! pid_alive "$pid"; then
+    echo "grafana did not write a live pid. Log: $logfile" >&2
+    tail -n 40 "$logfile" >&2 || true
+    rm -rf "$homepath"
+    exit 1
+  fi
+
+  mkdir -p "$STATE_DIR"
+  cat >"$ENV_FILE" <<EOF
+RUN_ID=$run_id
+PORT=$port
+URL=http://127.0.0.1:$port
+PID=$pid
+HOMEPATH=$homepath
+DATA_DIR=$homepath/data
+LOG_FILE=$logfile
+STARTED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+EOF
+
+  local i health
+  for i in $(seq 1 120); do
+    if ! pid_alive "$pid"; then
+      echo "grafana exited during startup. Log: $logfile" >&2
+      tail -n 80 "$logfile" >&2 || true
+      rm -rf "$homepath"
+      rm -f "$ENV_FILE"
+      exit 1
+    fi
+    health="$(curl -sf "http://127.0.0.1:$port/api/health" || true)"
+    if health_ok "$health"; then
+      if curl -sf -o /dev/null "http://127.0.0.1:$port/login" \
+        && curl -sf -o /dev/null "http://127.0.0.1:$port/public/build/assets-manifest-react19.json"; then
+        break
+      fi
+    fi
+    if [[ "$i" == "120" ]]; then
+      echo "grafana did not become usable on port $port. Log: $logfile" >&2
+      tail -n 80 "$logfile" >&2 || true
+      stop_pid "$pid"
+      rm -rf "$homepath"
+      rm -f "$ENV_FILE"
+      exit 1
+    fi
+    sleep 1
+  done
+
+  local cookie ds
+  cookie="$homepath/login.cookie"
+  if ! curl -sf -c "$cookie" -H 'Content-Type: application/json' \
+    -d '{"user":"admin","password":"admin"}' \
+    "http://127.0.0.1:$port/login" >/dev/null; then
+    echo "admin login failed during launch. Log: $logfile" >&2
+    tail -n 40 "$logfile" >&2 || true
+    stop_pid "$pid"
+    rm -rf "$homepath"
+    rm -f "$ENV_FILE"
+    exit 1
+  fi
+  ds="$(curl -sf -b "$cookie" "http://127.0.0.1:$port/api/datasources" || true)"
+  if [[ "$ds" != *'"name":"verify-testdata"'* || "$ds" != *'"type":"grafana-testdata-datasource"'* ]]; then
+    echo "seed datasource verify-testdata was not provisioned. Response: $ds" >&2
+    stop_pid "$pid"
+    rm -rf "$homepath"
+    rm -f "$ENV_FILE"
+    exit 1
+  fi
+  rm -f "$cookie"
+
+  echo "ready $run_id http://127.0.0.1:$port pid=$pid"
+}
+
+doctor() {
+  read_env
+  local failed=0
+
+  if ! pid_alive "${PID:-}"; then
+    echo "FAIL process $PID is not running" >&2
+    failed=1
+  else
+    echo "ok process $PID"
+  fi
+
+  if [[ "${PORT:-}" == "3000" || "${PORT:-}" == "3001" ]]; then
+    echo "FAIL port $PORT is reserved and is not a verification instance" >&2
+    failed=1
+  fi
+
+  local listeners
+  listeners="$(lsof -nP -iTCP:"$PORT" -sTCP:LISTEN -t 2>/dev/null || true)"
+  if [[ "$listeners" != *"$PID"* ]]; then
+    echo "FAIL port $PORT listeners [$listeners] do not include pid $PID" >&2
+    failed=1
+  else
+    echo "ok port $PORT owned by $PID"
+  fi
+
+  local health
+  health="$(curl -sf "http://127.0.0.1:$PORT/api/health" || true)"
+  if ! health_ok "$health"; then
+    echo "FAIL /api/health is not database ok: $health" >&2
+    failed=1
+  else
+    echo "ok health $health"
+  fi
+
+  local login_code manifest_code
+  login_code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/login" || true)"
+  manifest_code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/public/build/assets-manifest-react19.json" || true)"
+  if [[ "$login_code" != "200" || "$manifest_code" != "200" ]]; then
+    echo "FAIL login HTTP $login_code, assets manifest HTTP $manifest_code" >&2
+    failed=1
+  else
+    echo "ok login and frontend manifest"
+  fi
+
+  echo "url ${URL:-}"
+  echo "data ${DATA_DIR:-}"
+  echo "log ${LOG_FILE:-}"
+
+  if [[ "$failed" != "0" ]]; then
+    exit 1
+  fi
+}
+
+cleanup() {
+  if [[ ! -f "$ENV_FILE" ]]; then
+    echo "no verification instance"
+    return
+  fi
+  # shellcheck disable=SC1090
+  source "$ENV_FILE"
+
+  if [[ -x "$SCRIPT_DIR/browser.mjs" || -f "$SCRIPT_DIR/browser.mjs" ]]; then
+    node "$SCRIPT_DIR/browser.mjs" stop >/dev/null 2>&1 || true
+  fi
+  if [[ -f "$STATE_DIR/browser.pid" ]]; then
+    stop_pid "$(cat "$STATE_DIR/browser.pid")"
+  fi
+
+  if [[ -n "${PID:-}" ]]; then
+    stop_pid "$PID"
+  fi
+  if [[ -n "${HOMEPATH:-}" && -f "$HOMEPATH/grafana.pid" ]]; then
+    local gpid
+    gpid="$(cat "$HOMEPATH/grafana.pid" 2>/dev/null || true)"
+    if [[ -n "$gpid" && "$gpid" != "${PID:-}" ]]; then
+      # Only the process started for this homepath. Confirm the pid file lives under our homepath.
+      stop_pid "$gpid"
+    fi
+  fi
+
+  if [[ -n "${HOMEPATH:-}" && "$HOMEPATH" == "$STATE_DIR/instance" ]]; then
+    rm -rf "$HOMEPATH"
+  fi
+  rm -rf "$STATE_DIR/browser-profile"
+  rm -f "$STATE_DIR/browser.sock" "$STATE_DIR/browser.pid" "$STATE_DIR/browser.log" "$ENV_FILE"
+  echo "cleaned verification instance. Artifacts under $SKILL_ROOT/artifacts were kept."
+}
+
+case "${1:-}" in
+  launch) launch ;;
+  doctor) doctor ;;
+  cleanup) cleanup ;;
+  *) usage ;;
+esac
