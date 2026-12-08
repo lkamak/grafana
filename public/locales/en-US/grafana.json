@@ -7704,6 +7704,8 @@
     },
     "version-history-comparison": {
       "label-view-json-diff": "View JSON diff",
+      "mode-summary": "Summary",
+      "mode-visual": "Visual",
       "new-version-updated": "<strong>Version {{version}}</strong> updated by {{editor}} {{timeAgo}}",
       "old-version-updated": "<strong>Version {{version}}</strong> updated by {{editor}} {{timeAgo}}"
     },
@@ -7725,6 +7727,25 @@
       "compare-versions": "Compare versions",
       "content-select-two-versions-to-start-comparing": "Select two versions to start comparing",
       "show-more-versions": "Show more versions"
+    },
+    "visual-panel-diff": {
+      "auto-grid-title": "Auto layout panels",
+      "badge-tab-added": "Added",
+      "badge-tab-removed": "Removed",
+      "field-position": "Position",
+      "field-query": "Query",
+      "field-thresholds": "Thresholds",
+      "field-title": "Title",
+      "field-viz": "Visualization",
+      "panel-added": "Panel was added in the newer version.",
+      "panel-removed": "Panel was removed in the newer version.",
+      "status-added": "Added",
+      "status-changed": "Changed",
+      "status-removed": "Removed",
+      "status-unchanged": "Unchanged",
+      "tab-added": "Added tab",
+      "tab-picker-label": "Tab",
+      "tab-removed": "Removed tab"
     },
     "visualization-button": {
       "aria-label-change-visualization": "Change visualization",
