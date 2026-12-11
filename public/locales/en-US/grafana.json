@@ -7705,7 +7705,10 @@
     "version-history-comparison": {
       "label-view-json-diff": "View JSON diff",
       "new-version-updated": "<strong>Version {{version}}</strong> updated by {{editor}} {{timeAgo}}",
-      "old-version-updated": "<strong>Version {{version}}</strong> updated by {{editor}} {{timeAgo}}"
+      "old-version-updated": "<strong>Version {{version}}</strong> updated by {{editor}} {{timeAgo}}",
+      "view-mode-aria": "Diff view",
+      "view-mode-summary": "Summary",
+      "view-mode-visual": "Visual"
     },
     "version-history-header": {
       "compare-versions": "Comparing {{baseVersion}} <3></3> {{newVersion}}",
@@ -7720,6 +7723,39 @@
       "restore": "Restore",
       "updated-by": "Updated by",
       "version": "Version"
+    },
+    "version-history-visual-diff": {
+      "added-detail": "This panel was added.",
+      "change-datasource": "Data source",
+      "change-none": "None",
+      "change-other_one": "{{count}} other option changed",
+      "change-other_other": "{{count}} other options changed",
+      "change-position": "Position",
+      "change-query": "Query {{refId}}",
+      "change-thresholds": "Thresholds",
+      "change-title": "Title",
+      "change-type": "Visualization",
+      "legend-added_one": "{{count}} added",
+      "legend-added_other": "{{count}} added",
+      "legend-changed_one": "{{count}} changed",
+      "legend-changed_other": "{{count}} changed",
+      "legend-moved_one": "{{count}} moved",
+      "legend-moved_other": "{{count}} moved",
+      "legend-removed_one": "{{count}} removed",
+      "legend-removed_other": "{{count}} removed",
+      "legend-unchanged_one": "{{count}} unchanged",
+      "legend-unchanged_other": "{{count}} unchanged",
+      "no-changes": "No changes.",
+      "no-panels": "No panels",
+      "removed-detail": "This panel was removed.",
+      "select-hint": "Select a panel to see what changed.",
+      "status-added": "Added",
+      "status-changed": "Changed",
+      "status-moved": "Moved",
+      "status-removed": "Removed",
+      "status-unchanged": "Unchanged",
+      "tabs-aria": "Dashboard tabs",
+      "version-label": "Version {{version}}"
     },
     "versions-history-buttons": {
       "compare-versions": "Compare versions",

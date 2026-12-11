@@ -1,14 +1,27 @@
 import { css, cx } from '@emotion/css';
+import { useState } from 'react';
 
 import { type GrafanaTheme2 } from '@grafana/data';
 import { Trans, t } from '@grafana/i18n';
-import { Button, ModalsController, CollapsableSection, useStyles2, Stack, Icon, Box } from '@grafana/ui';
+import {
+  Box,
+  Button,
+  CollapsableSection,
+  Icon,
+  ModalsController,
+  RadioButtonGroup,
+  Stack,
+  useStyles2,
+} from '@grafana/ui';
 import { type DecoratedRevisionModel } from 'app/features/dashboard/types/revisionModels';
 
 import { DiffGroup } from './DiffGroup';
 import LazyDiffViewer from './LazyDiffViewer';
 import { RevertDashboardModal } from './RevertDashboardModal';
+import { VisualVersionDiff } from './VisualVersionDiff';
 import { jsonDiff } from './utils';
+
+type CompareMode = 'visual' | 'summary';
 
 type DiffViewProps = {
   isNewLatest: boolean;
@@ -21,6 +34,7 @@ type DiffViewProps = {
 export const VersionHistoryComparison = ({ baseInfo, newInfo, diffData, isNewLatest, onRestore }: DiffViewProps) => {
   const diff = jsonDiff(diffData.lhs, diffData.rhs);
   const styles = useStyles2(getStyles);
+  const [mode, setMode] = useState<CompareMode>('visual');
 
   return (
     <Stack direction="column" gap={1}>
@@ -72,9 +86,32 @@ export const VersionHistoryComparison = ({ baseInfo, newInfo, diffData, isNewLat
         )}
       </Stack>
 
-      {Object.entries(diff).map(([key, diffs]) => (
-        <DiffGroup diffs={diffs} key={key} title={key} />
-      ))}
+      <RadioButtonGroup<CompareMode>
+        aria-label={t('dashboard-scene.version-history-comparison.view-mode-aria', 'Diff view')}
+        value={mode}
+        options={[
+          {
+            label: t('dashboard-scene.version-history-comparison.view-mode-visual', 'Visual'),
+            value: 'visual',
+          },
+          {
+            label: t('dashboard-scene.version-history-comparison.view-mode-summary', 'Summary'),
+            value: 'summary',
+          },
+        ]}
+        onChange={setMode}
+      />
+
+      {mode === 'visual' ? (
+        <VisualVersionDiff
+          lhs={diffData.lhs}
+          rhs={diffData.rhs}
+          baseVersion={baseInfo.version}
+          newVersion={newInfo.version}
+        />
+      ) : (
+        Object.entries(diff).map(([key, diffs]) => <DiffGroup diffs={diffs} key={key} title={key} />)
+      )}
 
       <Box paddingTop={2}>
         <CollapsableSection

@@ -1,4 +1,4 @@
-import { render as RTLRender, screen } from '@testing-library/react';
+import { fireEvent, render as RTLRender, screen } from '@testing-library/react';
 import * as React from 'react';
 import { TestProvider } from 'test/helpers/TestProvider';
 
@@ -353,7 +353,59 @@ describe('VersionsEditView', () => {
   });
 });
 
-function createTestResource(version: number, created: string, updatedBy = 'admin') {
+describe('compare view', () => {
+  const checked = {
+    currentTarget: { checked: true },
+  } as unknown as React.FormEvent<HTMLInputElement>;
+
+  beforeEach(() => {
+    mockUseGetDisplayMappingQuery.mockReturnValue({ data: undefined });
+  });
+
+  it('opens the visual diff by default, keeps summary and restore available', async () => {
+    mockListDashboardHistory.mockResolvedValue({
+      metadata: { continue: '' },
+      items: [
+        createTestResource(4, '2017-02-22T17:43:01-08:00', 'admin', {
+          title: 'Demo',
+          panels: [comparePanel('After title')],
+        }),
+        createTestResource(3, '2017-02-22T17:43:01-08:00', 'admin', {
+          title: 'Demo',
+          panels: [comparePanel('Before title')],
+        }),
+      ],
+    });
+
+    const { versionsView } = await buildTestScene();
+    versionsView.onCheck(checked, 4);
+    versionsView.onCheck(checked, 3);
+    versionsView.getDiff();
+    render(<versionsView.Component model={versionsView} />);
+
+    expect(screen.getByRole('radio', { name: 'Visual' })).toBeChecked();
+    expect(screen.getByTestId('visual-version-diff')).toBeInTheDocument();
+    expect(screen.queryByTestId('diffGroup')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Restore to version 3/ })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Summary' }));
+
+    expect(screen.getByTestId('diffGroup')).toBeInTheDocument();
+    expect(screen.queryByTestId('visual-version-diff')).not.toBeInTheDocument();
+  });
+});
+
+function comparePanel(title: string) {
+  return {
+    id: 1,
+    title,
+    type: 'timeseries',
+    gridPos: { x: 0, y: 0, w: 12, h: 8 },
+    targets: [{ refId: 'A', expr: 'up' }],
+  };
+}
+
+function createTestResource(version: number, created: string, updatedBy = 'admin', spec: object = { version }) {
   return {
     apiVersion: 'v1beta1',
     kind: 'Dashboard',
@@ -366,7 +418,7 @@ function createTestResource(version: number, created: string, updatedBy = 'admin
         'grafana.app/message': '',
       },
     },
-    spec: { version },
+    spec,
   };
 }
 
