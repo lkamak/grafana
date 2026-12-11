@@ -1,0 +1,166 @@
+- link "Skip to main content":
+  - /url: "#pageContent"
+- link "Cursor":
+  - /url: /
+  - img "Cursor"
+- link "Grafana":
+  - /url: /
+- button "Undock menu"
+- button "Close menu"
+- navigation:
+  - list "Navigation":
+    - listitem:
+      - link "Bookmarks":
+        - /url: /bookmarks
+        - paragraph: Bookmarks
+      - 'button "Expand section: Bookmarks"'
+    - listitem:
+      - link "Starred":
+        - /url: /dashboards?starred
+        - paragraph: Starred
+      - 'button "Expand section: Starred"'
+    - listitem:
+      - link "Dashboards":
+        - /url: /dashboards
+        - paragraph: Dashboards
+      - 'button "Expand section: Dashboards"'
+    - listitem:
+      - link "Explore":
+        - /url: /explore
+        - paragraph: Explore
+    - listitem:
+      - link "Drilldown":
+        - /url: /drilldown
+        - paragraph: Drilldown
+    - listitem:
+      - link "Alerting":
+        - /url: /alerting
+        - paragraph: Alerting
+      - 'button "Expand section: Alerting"'
+    - listitem:
+      - link "Connections":
+        - /url: /connections
+        - paragraph: Connections
+      - 'button "Expand section: Connections"'
+    - listitem:
+      - link "Administration":
+        - /url: /admin
+        - paragraph: Administration
+      - 'button "Expand section: Administration"'
+- banner:
+  - navigation "Breadcrumbs":
+    - list:
+      - listitem:
+        - link "Dashboards":
+          - /url: /dashboards
+      - listitem: Home
+  - button "Search..."
+  - text: ⌘+k
+  - button "New"
+  - button "Help"
+  - button "Profile":
+    - img "User avatar"
+- main:
+  - log
+  - heading "Welcome to Grafana" [level=1]
+  - heading "Need help?" [level=2]
+  - link "Documentation":
+    - /url: https://grafana.com/docs/grafana/latest?utm_source=grafana_gettingstarted
+  - link "Tutorials":
+    - /url: https://grafana.com/tutorials?utm_source=grafana_gettingstarted
+  - link "Community":
+    - /url: https://community.grafana.com?utm_source=grafana_gettingstarted
+  - link "Public Slack":
+    - /url: http://slack.grafana.com?utm_source=grafana_gettingstarted
+  - button "Remove this panel"
+  - heading "Basic" [level=2]
+  - paragraph: The steps below will guide you to quickly finish setting up your Grafana installation.
+  - link "tutorial Data source and dashboards Grafana fundamentals Set up and understand Grafana if you have no prior experience. This tutorial guides you through the entire process and covers the “Data source” and “Dashboards” steps to the right.":
+    - /url: https://grafana.com/tutorials/grafana-fundamentals?utm_source=grafana_gettingstarted
+    - text: tutorial Data source and dashboards
+    - heading "Grafana fundamentals" [level=3]
+    - text: Set up and understand Grafana if you have no prior experience. This tutorial guides you through the entire process and covers the “Data source” and “Dashboards” steps to the right.
+  - link "complete Add your first data source":
+    - /url: datasources/new?utm_source=grafana_gettingstarted
+    - text: complete
+    - heading "Add your first data source" [level=3]
+  - link "Learn how in the docs":
+    - /url: https://grafana.com/docs/grafana/latest/features/datasources/add-a-data-source?utm_source=grafana_gettingstarted
+  - link "dashboards Create your first dashboard":
+    - /url: dashboard/new?utm_source=grafana_gettingstarted
+    - text: dashboards
+    - heading "Create your first dashboard" [level=3]
+  - link "Learn how in the docs":
+    - /url: https://grafana.com/docs/grafana/latest/guides/getting_started/#create-a-dashboard?utm_source=grafana_gettingstarted
+  - button "To advanced tutorials"
+  - region "Dashboards":
+    - heading "Dashboards" [level=2]
+    - button "Menu for panel Dashboards"
+    - text: Starred dashboards
+    - list
+    - text: Recently viewed dashboards
+    - list
+  - region "Latest from the blog":
+    - heading "Latest from the blog" [level=2]
+    - article "6 improvements that make Grafana Assistant better at helping your workflows":
+      - time: Oct 19
+      - heading "6 improvements that make Grafana Assistant better at helping your workflows" [level=1]:
+        - link "6 improvements that make Grafana Assistant better at helping your workflows":
+          - /url: https://grafana.com/blog/six-improvements-that-make-grafana-assistant-better-at-helping-your-workflows/
+      - text: When you ask Grafana Assistant to build a dashboard or investigate an alert, you're doing so because there's work to be done. To do that work effectively, you need the right data, changes you can inspect, and conclusions supported by evidence.
+    - article "Get observability in your pocket with the Grafana mobile app":
+      - time: Oct 15
+      - heading "Get observability in your pocket with the Grafana mobile app" [level=1]:
+        - link "Get observability in your pocket with the Grafana mobile app":
+          - /url: https://grafana.com/blog/get-observability-in-your-pocket-with-the-grafana-mobile-app/
+      - text: When you’re on the go, your phone is often the only observability tool you have. And what you can do with it in the first few minutes matters.
+    - 'article "Coverage-first or cost-first: two ways to automatically apply Adaptive Metrics'' recommendations"':
+      - time: Oct 15
+      - 'heading "Coverage-first or cost-first: two ways to automatically apply Adaptive Metrics'' recommendations" [level=1]':
+        - 'link "Coverage-first or cost-first: two ways to automatically apply Adaptive Metrics'' recommendations"':
+          - /url: https://grafana.com/blog/coverage-first-or-cost-first-two-ways-to-automatically-apply-adaptive-metrics-recommendations/
+      - text: Adaptive Metrics , which is part of the Adaptive Telemetry suite, looks at how your metrics are actually used and recommends how much detail you should keep for each metric.
+    - article "Go from alert to post-incident review with Grafana Cloud IRM and AI":
+      - time: Oct 14
+      - heading "Go from alert to post-incident review with Grafana Cloud IRM and AI" [level=1]:
+        - link "Go from alert to post-incident review with Grafana Cloud IRM and AI":
+          - /url: https://grafana.com/blog/go-from-alert-to-post-incident-review-with-grafana-cloud-irm-and-ai/
+      - text: You’ve got 10 minutes before your next meeting when your phone starts ringing. You’re being paged because the frontend is erroring with failed API requests. You open one tool to see what fired, then another to figure out what’s going on.
+    - article "Take Grafana Labs' 5th annual Observability Survey":
+      - time: Oct 08
+      - heading "Take Grafana Labs' 5th annual Observability Survey" [level=1]:
+        - link "Take Grafana Labs' 5th annual Observability Survey":
+          - /url: https://grafana.com/blog/take-grafana-labs-5th-annual-observability-survey/
+      - text: Over the past year, "agentic" has gone from an emerging buzzword to an integral part of worklife for many engineers—and that's just scratching the surface on all that's changed.
+    - article "Manage your OpenTelemetry Collectors with Fleet Management in Grafana Cloud":
+      - time: Oct 08
+      - heading "Manage your OpenTelemetry Collectors with Fleet Management in Grafana Cloud" [level=1]:
+        - link "Manage your OpenTelemetry Collectors with Fleet Management in Grafana Cloud":
+          - /url: https://grafana.com/blog/manage-your-opentelemetry-collectors-with-fleet-management-in-grafana-cloud/
+      - text: If you’ve built your telemetry pipelines around OpenTelemetry Collectors, you’ve already invested in a collector distribution, YAML configuration, and a deployment model that fits your infrastructure.
+    - 'article "Manage synthetic checks at scale: Introducing folders in Grafana Cloud Synthetic Monitoring"':
+      - time: Oct 07
+      - 'heading "Manage synthetic checks at scale: Introducing folders in Grafana Cloud Synthetic Monitoring" [level=1]':
+        - 'link "Manage synthetic checks at scale: Introducing folders in Grafana Cloud Synthetic Monitoring"':
+          - /url: https://grafana.com/blog/manage-synthetic-checks-at-scale-introducing-folders-in-grafana-cloud-synthetic-monitoring/
+      - text: "As your use of Grafana Cloud Synthetic Monitoring grows, so does the number of checks you need to manage across services, environments, and teams. Eventually, a single flat list of checks becomes difficult to navigate, and even simple questions get harder to answer: Which checks belong to the payments team?"
+    - 'article "Tempo 3.1 release: new features for Kafka, TraceQL metrics updates, trace redaction, and more"':
+      - time: Sep 30
+      - 'heading "Tempo 3.1 release: new features for Kafka, TraceQL metrics updates, trace redaction, and more" [level=1]':
+        - 'link "Tempo 3.1 release: new features for Kafka, TraceQL metrics updates, trace redaction, and more"':
+          - /url: https://grafana.com/blog/tempo-3-1-release-all-the-latest-features/
+      - text: Building on the major release of Tempo 3.0 , Tempo 3.1 is here, delivering community-contributed Kafka client improvements, query-based trace redaction, sampling-aware TraceQL metrics, and more.
+    - article "What if your agent's hallucinations had a budget? How to start using SLOs for agent behavior":
+      - time: Sep 24
+      - heading "What if your agent's hallucinations had a budget? How to start using SLOs for agent behavior" [level=1]:
+        - link "What if your agent's hallucinations had a budget? How to start using SLOs for agent behavior":
+          - /url: https://grafana.com/blog/what-if-your-agent-s-hallucinations-had-a-budget-how-to-start-using-slos-for-agent-behavior/
+      - text: "At Grafana Labs, observability is what we do. So as we started building AI agents, we naturally reached for the same instincts we bring to every system: measure it, set targets, and make reliability something you can reason about instead of hope for."
+    - 'article "Grafana Alerting: Scale alert routing without scaling complexity using multiple notification policies"':
+      - time: Sep 21
+      - 'heading "Grafana Alerting: Scale alert routing without scaling complexity using multiple notification policies" [level=1]':
+        - 'link "Grafana Alerting: Scale alert routing without scaling complexity using multiple notification policies"':
+          - /url: https://grafana.com/blog/grafana-alerting-scale-alert-routing-without-scaling-complexity-using-multiple-notification-policies/
+      - text: Alert routing often starts simple. A team creates a few contact points, adds some label matchers, and builds a notification policy tree that sends each alert to the right destination.
+  - button "Outline"
+  - button "Hide"
